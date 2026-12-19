@@ -1,8 +1,26 @@
 # RepoShield AI
 
-> Instant two-layer security threat scanner built for **Cosmo Hacks 2026** (AI + Cybersecurity track).
+> **Cosmo Hacks 2026 — Middle & High School Division (Ages 13–18)**  
+> Instant two-layer cybersecurity threat scanner built for students, school coding clubs, and everyday community members.
 
-RepoShield AI lets developers and everyday users paste any suspicious **URL**, **raw code snippet**, **terminal command**, or **email/message text** to immediately detect exposed secrets, obfuscated payloads, remote code execution chains, and phishing lures.
+**Live Demo:** https://reposhield-three.vercel.app  
+**Repository:** https://github.com/slitboss/Reposhield
+
+RepoShield AI lets anyone paste a suspicious **URL**, **raw code snippet**, **terminal command**, or **email/message text** to immediately detect exposed secrets, obfuscated payloads, remote code execution chains, and phishing lures — with plain-English explanations and step-by-step remediation.
+
+---
+
+## The Problem & Community Impact
+
+*(Theme: Tech for Student & Community Life)*
+
+Students, student developers, and everyday community members run into digital security risks constantly:
+
+1. **Phishing Links:** Lookalike school portals, Discord scams, and crypto wallet recovery lures target students and families every day.
+2. **Unsafe Copy-Pasted Commands:** Tutorials and forums frequently suggest running commands like `curl ... | sudo bash` that can hide obfuscated payloads, data exfiltration, or reverse shells.
+3. **Accidental Secret Leaks:** Beginners and hackathon teams routinely commit `.env` files containing AWS keys, OpenAI keys, or database passwords to public GitHub repositories.
+
+RepoShield AI lowers the barrier to staying safe online — zero account required, instant results in milliseconds, and clear guidance tailored for non-experts and developers alike.
 
 ---
 
@@ -182,9 +200,34 @@ RepoShield AI is designed to safely inspect untrusted, potentially malicious inp
 
 ## Screenshots
 
-- _Scanner Workspace & One-Click Presets_ — Add screenshot after deployment (`docs/screenshot-scanner.png`).
-- _Critical Threat Breakdown & Risk Gauge_ — Add screenshot after deployment (`docs/screenshot-results.png`).
-- _Safe Verification State_ — Add screenshot after deployment (`docs/screenshot-safe.png`).
+### Scanner Workspace & One-Click Presets
+![RepoShield AI Scanner Workspace](docs/screenshot-scanner.png)
+
+### Critical Threat Breakdown & Animated Risk Gauge (`99 · CRITICAL THREAT`)
+![RepoShield AI Critical Threat Results](docs/screenshot-critical.png)
+
+### Safe Verification State (`4 · SAFE`)
+![RepoShield AI Safe Verification State](docs/screenshot-safe.png)
+
+---
+
+## Disclosures & Credits
+
+### Prior Work
+None. 100% of RepoShield AI's source code, deterministic heuristic engine, API route, security hardening, and UI were designed and built from scratch during **Cosmo Hacks 2026** (starting December 19, 2026).
+
+### AI Use Disclosure
+- **Development Assistance:** AI coding assistance was used during planning, scaffolding, debugging, and verification. Every file was reviewed, tested, and understood by the creator.
+- **In-App AI (Optional Layer 2):** When an `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` environment variable is supplied server-side, `/api/scan` combines LLM threat reasoning with deterministic heuristic findings. With no key set, the app runs completely offline/deterministically via its built-in Smart Demo Fallback.
+- **Demo Video Narration:** Neural text-to-speech (`en-US-AndrewNeural`) was used to generate the voiceover narration in the submission demo video.
+
+### Open-Source & Platform Credits
+- [Next.js 15](https://nextjs.org/) (App Router) & [React 19](https://react.dev/)
+- [TypeScript](https://www.typescriptlang.org/)
+- [Tailwind CSS v4](https://tailwindcss.com/)
+- [Lucide React](https://lucide.dev/) icons
+- [Inter](https://fonts.google.com/specimen/Inter) & [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) via `next/font/google`
+- Hosted on [Vercel](https://vercel.com/)
 
 ---
 
