@@ -26,6 +26,7 @@ import type {
 
 const HISTORY_STORAGE_KEY = "reposhield_scan_history_v1";
 const MAX_HISTORY_ITEMS = 5;
+const MAX_INPUT_CHARS = 8_000;
 
 const SCAN_MODES: Array<{
   id: ScanType;
@@ -119,6 +120,13 @@ export default function HomePage() {
 
       if (!targetInput.trim()) {
         setError("Paste a suspicious URL, code snippet, terminal command, or message first.");
+        return;
+      }
+
+      if (targetInput.length > MAX_INPUT_CHARS) {
+        setError(
+          `Input exceeds maximum length of ${MAX_INPUT_CHARS.toLocaleString()} characters.`
+        );
         return;
       }
 
@@ -262,7 +270,17 @@ export default function HomePage() {
             </div>
 
             <div className="flex items-center gap-3 text-[11px] text-zinc-500">
-              <span className="font-mono">{input.length.toLocaleString()} chars</span>
+              <span
+                className={`font-mono ${
+                  input.length >= MAX_INPUT_CHARS
+                    ? "text-rose-400"
+                    : input.length > 7_000
+                    ? "text-amber-400"
+                    : "text-zinc-500"
+                }`}
+              >
+                {input.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()} chars
+              </span>
               {input.length > 0 && (
                 <button
                   type="button"
@@ -288,6 +306,7 @@ export default function HomePage() {
               onKeyDown={handleKeyDown}
               placeholder="Paste a suspicious URL, raw code snippet, curl/bash command, .env config, or phishing message here..."
               spellCheck={false}
+              maxLength={MAX_INPUT_CHARS}
               rows={7}
               aria-label="Payload to scan"
               className="w-full resize-y bg-transparent px-4 py-4 font-mono text-[13px] leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:outline-none sm:px-5"

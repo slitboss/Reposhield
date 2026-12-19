@@ -168,6 +168,18 @@ Response:
 
 ---
 
+## Security Architecture
+
+RepoShield AI is designed to safely inspect untrusted, potentially malicious inputs with zero unnecessary friction:
+
+- **SSRF-Free Static & LLM Analysis:** The backend **never** performs live HTTP `fetch()` requests to user-supplied URLs. Submitted URLs are parsed locally with `new URL()`, evaluated via deterministic regex/heuristic rules, and optionally sent as untrusted text inside delimited prompts to the configured LLM API.
+- **Input Capping & Per-IP Rate Limiting:** Payloads are strictly capped at **8,000 characters** on both the client (`maxLength` + validation) and server (`/api/scan` returns HTTP `400`). `POST /api/scan` enforces an in-memory **15 requests/minute per IP** limit (returning HTTP `429` with `Retry-After` and `X-RateLimit-*` headers) to protect LLM API quotas without requiring Redis.
+- **Server-Side Key Isolation:** All API keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) are read exclusively server-side inside `src/app/api/scan/route.ts` with zero `NEXT_PUBLIC_` secrets exposed to the browser, and `.env.local` is ignored in `.gitignore`.
+- **XSS-Safe Rendering:** All scanned payloads, matched snippets, summaries, and indicators render strictly as escaped React JSX text nodes — `dangerouslySetInnerHTML` is never used.
+- **Zero Auth Friction:** No login wall is added so judges and developers can test the scanner immediately.
+
+---
+
 ## Screenshots
 
 - _Scanner Workspace & One-Click Presets_ — Add screenshot after deployment (`docs/screenshot-scanner.png`).

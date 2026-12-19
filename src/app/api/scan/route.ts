@@ -8,8 +8,66 @@ import type {
   ThreatIndicator,
 } from "@/lib/types";
 
-const MAX_INPUT_LENGTH = 50_000;
+const MAX_INPUT_LENGTH = 8_000;
+const RATE_LIMIT_MAX_REQUESTS = 15;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const ipRequestLog = new Map<string, number[]>();
+
 const VALID_SCAN_TYPES = new Set<ScanType>(["auto", "url", "code", "message"]);
+
+function getClientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return (
+    request.headers.get("x-real-ip")?.trim() ||
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    "unknown"
+  );
+}
+
+function checkRateLimit(ip: string): {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSec: number;
+} {
+  const now = Date.now();
+  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+
+  // Prune stale buckets if the map grows large
+  if (ipRequestLog.size > 500) {
+    for (const [key, timestamps] of ipRequestLog.entries()) {
+      const fresh = timestamps.filter((t) => t > windowStart);
+      if (fresh.length === 0) {
+        ipRequestLog.delete(key);
+      } else {
+        ipRequestLog.set(key, fresh);
+      }
+    }
+  }
+
+  const recent = (ipRequestLog.get(ip) ?? []).filter((t) => t > windowStart);
+
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    const oldest = recent[0] ?? now;
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000)
+    );
+    ipRequestLog.set(ip, recent);
+    return { allowed: false, remaining: 0, retryAfterSec };
+  }
+
+  recent.push(now);
+  ipRequestLog.set(ip, recent);
+  return {
+    allowed: true,
+    remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - recent.length),
+    retryAfterSec: 0,
+  };
+}
 const VALID_SEVERITIES = new Set<Severity>(["critical", "high", "medium", "low"]);
 const SEVERITY_ORDER: Record<Severity, number> = {
   critical: 0,
@@ -328,6 +386,31 @@ export async function GET(): Promise<NextResponse<EngineStatusResponse>> {
 
 export async function POST(request: Request): Promise<NextResponse> {
   const startedAt = Date.now();
+  const clientIp = getClientIp(request);
+  const rateLimit = checkRateLimit(clientIp);
+
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        error:
+          "Rate limit exceeded (15 scans per minute). Please wait a moment and try again.",
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSec),
+          "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
+          "X-RateLimit-Remaining": "0",
+        },
+      }
+    );
+  }
+
+  const rateLimitHeaders = {
+    "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
+    "X-RateLimit-Remaining": String(rateLimit.remaining),
+  };
+
   let body: unknown;
 
   try {
@@ -377,10 +460,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   const provider = getActiveProvider();
 
   if (!provider) {
-    return NextResponse.json({
-      ...heuristicResult,
-      scanDurationMs: Math.max(1, Date.now() - startedAt),
-    });
+    return NextResponse.json(
+      {
+        ...heuristicResult,
+        scanDurationMs: Math.max(1, Date.now() - startedAt),
+      },
+      { headers: rateLimitHeaders }
+    );
   }
 
   const userPrompt = [
@@ -390,7 +476,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     JSON.stringify(heuristicResult.indicators, null, 2),
     "",
     "UNTRUSTED_INPUT_START",
-    input.slice(0, 12_000),
+    input.slice(0, MAX_INPUT_LENGTH),
     "UNTRUSTED_INPUT_END",
   ].join("\n");
 
@@ -416,12 +502,15 @@ export async function POST(request: Request): Promise<NextResponse> {
       startedAt
     );
 
-    return NextResponse.json(merged);
+    return NextResponse.json(merged, { headers: rateLimitHeaders });
   } catch {
-    return NextResponse.json({
-      ...heuristicResult,
-      analysisEngine: "Heuristic Engine (AI Fallback)",
-      scanDurationMs: Math.max(1, Date.now() - startedAt),
-    });
+    return NextResponse.json(
+      {
+        ...heuristicResult,
+        analysisEngine: "Heuristic Engine (AI Fallback)",
+        scanDurationMs: Math.max(1, Date.now() - startedAt),
+      },
+      { headers: rateLimitHeaders }
+    );
   }
 }
