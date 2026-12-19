@@ -217,7 +217,7 @@ RepoShield AI is designed to safely inspect untrusted, potentially malicious inp
 None. 100% of RepoShield AI's source code, deterministic heuristic engine, API route, security hardening, and UI were designed and built from scratch during **Cosmo Hacks 2026** (starting December 19, 2026).
 
 ### AI Use Disclosure
-- **Development Assistance:** AI coding assistance was used during planning, scaffolding, debugging, and verification. Every file was reviewed, tested, and understood by the creator.
+- **Development Approach:** The project concept, product architecture, threat-detection requirements, and security controls (SSRF-free design, input cap, rate limiting, key isolation) were designed and directed by the creator during the event. AI coding assistance was used to accelerate scaffolding, implementation, debugging, and verification, with every file reviewed and tested.
 - **In-App AI (Optional Layer 2):** When an `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` environment variable is supplied server-side, `/api/scan` combines LLM threat reasoning with deterministic heuristic findings. With no key set, the app runs completely offline/deterministically via its built-in Smart Demo Fallback.
 - **Demo Video Narration:** Neural text-to-speech (`en-US-AndrewNeural`) was used to generate the voiceover narration in the submission demo video.
 
