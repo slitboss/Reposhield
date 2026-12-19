@@ -31,11 +31,13 @@ function scoreStyles(score: number) {
 }
 
 function formatRelativeTime(iso: string): string {
-  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  const ms = new Date(iso).getTime();
+  if (Number.isNaN(ms)) return "recently";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
   if (diffSec < 60) return "just now";
   if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
   if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-  return new Date(iso).toLocaleDateString();
+  return new Date(ms).toLocaleDateString();
 }
 
 export function HistoryBar({

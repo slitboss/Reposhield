@@ -84,6 +84,40 @@ const LEET_TYPOSQUAT_PATTERNS: Array<{ brand: string; regex: RegExp }> = [
 const SUSPICIOUS_TLD_REGEX =
   /\.(?:xyz|top|click|tk|ml|ga|cf|gq|zip|mov|icu|work|buzz|pw|rest|cam|monster|cfd|sbs|cyou)(?:[/?#:]|$)/i;
 
+const OFFICIAL_SAFE_DOMAINS: ReadonlySet<string> = new Set([
+  "paypal.com",
+  "coinbase.com",
+  "github.com",
+  "google.com",
+  "microsoft.com",
+  "apple.com",
+  "stripe.com",
+  "metamask.io",
+  "binance.com",
+  "discord.com",
+  "amazon.com",
+  "netflix.com",
+  "dropbox.com",
+  "okta.com",
+  "vercel.com",
+  "devpost.com",
+  "openai.com",
+  "anthropic.com",
+  "phantom.app",
+  "ledger.com",
+  "trezor.io",
+  "uniswap.org",
+  "opensea.io",
+]);
+
+function isOfficialSafeHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  for (const domain of OFFICIAL_SAFE_DOMAINS) {
+    if (lower === domain || lower.endsWith(`.${domain}`)) return true;
+  }
+  return false;
+}
+
 const RULES: HeuristicRule[] = [
   // --- Exposed Secrets & Credentials ---
   {
@@ -352,19 +386,6 @@ const RULES: HeuristicRule[] = [
       "Do not enter credentials on punycode lookalike domains; type the official site URL manually into your browser.",
   },
   {
-    id: "credential-harvest-path",
-    severity: "medium",
-    weight: 18,
-    category: "Phishing URL",
-    title: "Credential-Harvesting Path Pattern",
-    detail:
-      "The URL path targets sensitive authentication or wallet recovery workflows often used on spoofed phishing landing pages.",
-    pattern:
-      /https?:\/\/[^\s]+\/(?:wallet-?connect|recovery|seed|restore|verify|kyc|confirm-?account|webscr|signin|auth\/recovery)(?:[/?#]|$)/i,
-    remediation:
-      "Navigate directly via your own bookmarks or official app rather than clicking authentication or recovery links in messages.",
-  },
-  {
     id: "seed-phrase-lure",
     severity: "critical",
     weight: 38,
@@ -400,7 +421,10 @@ function truncateSnippet(raw: string, maxLength = 110): string {
 
 function extractUrls(input: string): string[] {
   const matches = input.match(/https?:\/\/[^\s"'<>]+/gi) ?? [];
-  return Array.from(new Set(matches));
+  const cleaned = matches
+    .map((url) => url.replace(/[).,;:!?]+$/, ""))
+    .filter((url) => url.length > 8);
+  return Array.from(new Set(cleaned));
 }
 
 function checkUrlTraits(input: string): Array<{
@@ -441,6 +465,29 @@ function checkUrlTraits(input: string): Array<{
         weight: 24,
         remediation:
           "Double-check the domain registration and avoid submitting passwords, API tokens, or crypto signatures on unfamiliar TLDs.",
+      });
+    }
+
+    if (
+      !isOfficialSafeHost(hostname) &&
+      /(?:^|\/)(?:wallet-?connect|recovery|seed|restore|verify|kyc|confirm-?account|webscr|signin|auth\/recovery)(?:\/|$)/i.test(
+        parsed.pathname
+      ) &&
+      !seenIds.has("credential-harvest-path")
+    ) {
+      seenIds.add("credential-harvest-path");
+      findings.push({
+        indicator: {
+          severity: "medium",
+          category: "Phishing URL",
+          title: "Credential-Harvesting Path Pattern",
+          detail:
+            "The URL path targets sensitive authentication or wallet recovery workflows often used on spoofed phishing landing pages.",
+          matchedSnippet: truncateSnippet(rawUrl),
+        },
+        weight: 18,
+        remediation:
+          "Navigate directly via your own bookmarks or official app rather than clicking authentication or recovery links in messages.",
       });
     }
 

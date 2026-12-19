@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertOctagon,
   AlertTriangle,
@@ -149,11 +149,24 @@ export function ResultsDashboard({
 }: ResultsDashboardProps) {
   const [copied, setCopied] = useState(false);
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setCheckedSteps({});
     setCopied(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
   }, [result]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const counts: Record<Severity, number> = {
     critical: 0,
@@ -185,9 +198,15 @@ export function ResultsDashboard({
       document.execCommand("copy");
       document.body.removeChild(temp);
     }
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
     setCopied(true);
     onCopySuccess();
-    setTimeout(() => setCopied(false), 2200);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 2200);
   }
 
   function toggleStep(index: number) {

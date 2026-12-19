@@ -28,6 +28,32 @@ const HISTORY_STORAGE_KEY = "reposhield_scan_history_v1";
 const MAX_HISTORY_ITEMS = 5;
 const MAX_INPUT_CHARS = 8_000;
 
+function isValidHistoryItem(item: unknown): item is ScanHistoryItem {
+  if (!item || typeof item !== "object") return false;
+  const obj = item as Record<string, unknown>;
+  if (
+    typeof obj.id !== "string" ||
+    typeof obj.timestamp !== "string" ||
+    typeof obj.inputPreview !== "string" ||
+    typeof obj.fullInput !== "string" ||
+    typeof obj.scanType !== "string" ||
+    !obj.result ||
+    typeof obj.result !== "object"
+  ) {
+    return false;
+  }
+  const res = obj.result as Record<string, unknown>;
+  return (
+    typeof res.riskScore === "number" &&
+    Number.isFinite(res.riskScore) &&
+    typeof res.verdict === "string" &&
+    typeof res.detectedType === "string" &&
+    typeof res.summary === "string" &&
+    Array.isArray(res.indicators) &&
+    Array.isArray(res.remediation)
+  );
+}
+
 const SCAN_MODES: Array<{
   id: ScanType;
   label: string;
@@ -55,15 +81,21 @@ export default function HomePage() {
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
   const resultsRef = useRef<HTMLDivElement | null>(null);
+  const historyRef = useRef<HTMLDivElement | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   // Load saved history and probe backend engine mode on mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as ScanHistoryItem[];
+        const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          setHistory(parsed.slice(0, MAX_HISTORY_ITEMS));
+          const valid = parsed.filter(isValidHistoryItem).slice(0, MAX_HISTORY_ITEMS);
+          if (valid.length > 0) {
+            setHistory(valid);
+            setHistoryOpen(true);
+          }
         }
       }
     } catch {
@@ -78,12 +110,22 @@ export default function HomePage() {
       .catch(() => {
         setEngineMode("demo");
       });
+
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
   }, []);
 
   const showToast = useCallback((message: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToastMessage(message);
-    window.setTimeout(() => {
+    toastTimerRef.current = window.setTimeout(() => {
       setToastMessage((current) => (current === message ? null : current));
+      toastTimerRef.current = null;
     }, 2400);
   }, []);
 
@@ -109,6 +151,7 @@ export default function HomePage() {
         return next;
       });
       setActiveHistoryId(entry.id);
+      setHistoryOpen(true);
     },
     []
   );
@@ -216,7 +259,17 @@ export default function HomePage() {
         engineMode={engineMode}
         historyCount={history.length}
         historyOpen={historyOpen}
-        onToggleHistory={() => setHistoryOpen((prev) => !prev)}
+        onToggleHistory={() => {
+          setHistoryOpen((prev) => {
+            const next = !prev;
+            if (next) {
+              window.setTimeout(() => {
+                historyRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              }, 40);
+            }
+            return next;
+          });
+        }}
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
@@ -421,13 +474,15 @@ export default function HomePage() {
           )}
 
           {/* Local Scan History Bar */}
-          {(historyOpen || history.length > 0) && (
-            <HistoryBar
-              items={history}
-              activeId={activeHistoryId}
-              onSelect={handleSelectHistory}
-              onClear={handleClearHistory}
-            />
+          {historyOpen && (
+            <div ref={historyRef}>
+              <HistoryBar
+                items={history}
+                activeId={activeHistoryId}
+                onSelect={handleSelectHistory}
+                onClear={handleClearHistory}
+              />
+            </div>
           )}
         </div>
       </main>
