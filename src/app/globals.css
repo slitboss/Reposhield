@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-obsidian: #09090b;
+  --color-surface: #111114;
+  --color-border-subtle: #27272a;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-obsidian: #09090b;
+  --bg-card: #111114;
+  --border-zinc: #27272a;
+}
+
+html,
+body {
+  background-color: var(--bg-obsidian);
+  overflow-x: hidden;
+}
+
+.bg-obsidian-grid {
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -12%, rgba(16, 185, 129, 0.1), transparent 65%),
+    radial-gradient(circle at 82% 18%, rgba(239, 68, 68, 0.05), transparent 40%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+@keyframes scanShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.animate-scan-shimmer {
+  animation: scanShimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes fadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gauge-ring {
+  transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 0.35s ease;
+}
+
+/* Slim dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
